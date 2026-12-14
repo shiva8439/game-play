@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slot Machine</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 30%, #1c1c3a 0%, #0b0b18 70%);
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #fff;
+    user-select: none;
+  }
+
+  #machine { text-align: center; }
+
+  h1 {
+    font-size: 44px;
+    letter-spacing: 4px;
+    margin-bottom: 14px;
+    color: #ffd54a;
+    text-shadow: 0 0 18px rgba(255, 213, 74, .45);
+  }
+
+  /* ---- top stats bar ---- */
+  #stats {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .stat {
+    background: #17172e;
+    border: 1px solid #2c2c52;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-size: 20px;
+    font-weight: 700;
+    min-width: 170px;
+  }
+  .stat span { color: #8f8fd0; font-size: 14px; display: block; font-weight: 600; }
+  #freeSpins.stat { border-color: #fb8c00; display: none; }
+  #freeSpins.stat.show { display: inline-block; }
+
+  /* ---- reels ---- */
+  #reels { display: flex; gap: 22px; justify-content: center; }
+
+  .reel-frame {
+    background: #101024;
+    border: 3px solid #3a3a6e;
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 20px rgba(0,0,0,.6);
+  }
+
+  .window {
+    width: 140px;
+    height: 140px;
+    overflow: hidden;
+    position: relative;
+    border-radius: 10px;
+    background: #0a0a16;
+  }
+
+  .strip {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    will-change: transform;
+  }
+
+  .tile {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 58px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 2px 2px 4px rgba(0,0,0,.55);
+    border-bottom: 2px solid rgba(0,0,0,.35);
+    position: relative;
+  }
+  .tile::after {
+    content: "";
+    position: absolute; inset: 0;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.4);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .tile.bar { font-size: 34px; letter-spacing: 2px; }
+
+  /* ---- message + controls ---- */
+  #message {
+    margin: 22px 0 16px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    min-height: 40px;
+    transition: transform .15s;
+  }
+
+  #controls { display: flex; gap: 14px; justify-content: center; align-items: center; }
+
+  button {
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 800;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 26px;
+    cursor: pointer;
+    color: #fff;
+    transition: transform .08s, filter .15s, opacity .15s;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  button:active:not(:disabled) { transform: scale(.95); }
+  button:disabled { opacity: .4; cursor: default; }
+
+  #spinBtn {
+    font-size: 30px;
+    padding: 16px 60px;
+    background: linear-gradient(180deg, #2ecc71, #1e8449);
+    box-shadow: 0 6px 0 #14532d, 0 10px 20px rgba(0,0,0,.4);
+  }
+  #spinBtn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #14532d; }
+  #resetBtn { background: #44445e; box-shadow: 0 4px 0 #2a2a44; }
+  .betBtn { background: #3a3a6e; box-shadow: 0 4px 0 #26264a; min-width: 110px; }
+
+  /* ---- paytable ---- */
+  #paytable {
+    margin-top: 26px;
+    background: #17172e;
+    border: 1px solid #2c2c52;
+    border-radius: 12px;
+    padding: 16px 30px;
+    display: inline-block;
+    font-size: 18px;
+    line-height: 1.8;
+    color: #cfcfe8;
+  }
+  #paytable b { color: #ffd54a; }
+</style>
+</head>
+<body>
+<div id="machine">
+  <h1>★ SLOT MACHINE ★</h1>
+
+  <div id="stats">
+    <div class="stat"><span>CREDITS</span><span id="balance">1000</span></div>
+    <div class="stat"><span>BET</span><span id="bet">10</span></div>
+    <div class="stat" id="freeSpins"><span>FREE SPINS</span><span id="freeSpinCount">0</span></div>
+  </div>
+
+  <div id="reels"></div>
+
+  <div id="message">PLACE YOUR BET AND SPIN!</div>
+
+  <div id="controls">
+    <button id="resetBtn">RESET</button>
+    <button class="betBtn" id="betDown">BET −</button>
+    <button id="spinBtn">SPIN</button>
+    <button class="betBtn" id="betUp">BET +</button>
+  </div>
+
+  <div id="paytable">
+    <b>7</b> ×3 = 100× &nbsp; <b>BAR</b> ×3 = 50× &nbsp; <b>◆</b> ×3 = 25× &nbsp;
+    <b>●</b> ×3 = 10× &nbsp; <b>★</b> ×3 = <b>500× JACKPOT</b><br>
+    <b>B</b> ×3 = <b>10 FREE SPINS</b> (pay ×2) &nbsp;—&nbsp; ★ WILD substitutes any symbol
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ================= Config ================= */
+
+const CELL = 140;          // tile height/width in px
+const STRIP_TILES = 24;    // tiles in each reel strip
+const MIN_TRAVEL = 12;     // tiles travelled per spin
+const MAX_TRAVEL = 18;
+const REEL_COUNT = 3;
+const START_BALANCE = 1000;
+const BET_OPTIONS = [5, 10, 25, 50, 100];
+const FREE_SPINS_AWARDED = 10;
+const FREE_SPIN_MULT = 2;
+
+// Weighted symbol table — payout = multiplier on bet for three of a kind.
+const SYMBOLS = {
+  seven:   { glyph: "7",   cls: "",     color: "#d63031", weight: 14, payout: 100 },
+  bar:     { glyph: "BAR", cls: "bar",  color: "#f5b301", weight: 18, payout: 50  },
+  diamond: { glyph: "◆",   cls: "",     color: "#0984e3", weight: 20, payout: 25  },
+  orb:     { glyph: "●",   cls: "",     color: "#00b894", weight: 24, payout: 10  },
+  wild:    { glyph: "★",   cls: "",     color: "#9b59b6", weight: 16, payout: 500 },
+  bonus:   { glyph: "B",   cls: "",     color: "#e17055", weight: 8,  payout: 0   },
+};
+const SYMBOL_KEYS = Object.keys(SYMBOLS);
+
+/* ================= Tiny synth SFX (WebAudio, no files) ================= */
+
+let audioCtx = null;
+function beep(freq, dur = 0.08, type = "sine", vol = 0.15, delay = 0) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  } catch (e) { /* audio unavailable — ignore */ }
+}
+const sfx = {
+  click:  () => beep(880, 0.06, "square", 0.08),
+  tick:   () => beep(520, 0.07, "triangle", 0.12),
+  win:    () => [523, 659, 784].forEach((f, i) => beep(f, 0.14, "sine", 0.18, i * 0.11)),
+  bonus:  () => [392, 523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, "sine", 0.2, i * 0.12)),
+  lose:   () => beep(200, 0.28, "sawtooth", 0.1),
+};
+
+/* ================= RNG ================= */
+
+function pickSymbol() {
+  const total = SYMBOL_KEYS.reduce((s, k) => s + SYMBOLS[k].weight, 0);
+  let roll = Math.random() * total;
+  for (const key of SYMBOL_KEYS) {
+    roll -= SYMBOLS[key].weight;
+    if (roll < 0) return key;
+  }
+  return SYMBOL_KEYS[SYMBOL_KEYS.length - 1];
+}
+
+/* ================= Reel ================= */
+
+class Reel {
+  constructor(parent) {
+    this.window = document.createElement("div");
+    this.window.className = "window";
+    const frame = document.createElement("div");
+    frame.className = "reel-frame";
+    frame.appendChild(this.window);
+    parent.appendChild(frame);
+
+    this.strip = document.createElement("div");
+    this.strip.className = "strip";
+    this.window.appendChild(this.strip);
+
+    this.symbols = [];
+    this.centered = STRIP_TILES / 3;
+    for (let i = 0; i < STRIP_TILES; i++) this.symbols.push(pickSymbol());
+    this.render();
+    this.applyScroll(false);
+  }
+
+  tileHTML(key) {
+    const s = SYMBOLS[key];
+    return `<div class="tile ${s.cls}" style="background:${s.color}">${s.glyph}</div>`;
+  }
+
+  render() {
+    this.strip.innerHTML = this.symbols.map(k => this.tileHTML(k)).join("");
+  }
+
+  applyScroll(animate = true) {
+    if (!animate) this.strip.style.transition = "none";
+    this.strip.style.transform = `translateY(${-this.centered * CELL}px)`;
+    if (!animate) {
+      // Force reflow so the jump is instant, then restore transitions.
+      void this.strip.offsetHeight;
+      this.strip.style.transition = "";
+    }
+  }
+
+  // Invisible rewind: drop top tiles, append fresh ones at the bottom and
+  // shift the scroll by the same amount — the visible frame doesn't change.
+  rewind() {
+    const target = 4; // must satisfy target + MAX_TRAVEL <= STRIP_TILES - 1
+    const shift = this.centered - target;
+    if (shift <= 0) return;
+    this.symbols.splice(0, shift, ...Array.from({ length: shift }, pickSymbol));
+    this.centered -= shift;
+    this.render();
+    this.applyScroll(false);
+  }
+
+  spin(targetKey, delayMs, durationMs, onDone) {
+    setTimeout(() => {
+      if (this.centered + MAX_TRAVEL > STRIP_TILES - 1) this.rewind();
+
+      const travel = MIN_TRAVEL + Math.floor(Math.random() * (MAX_TRAVEL - MIN_TRAVEL + 1));
+      const landing = this.centered + travel;
+      this.symbols[landing] = targetKey; // force the outcome symbol
+      this.centered = landing;
+
+      this.render();
+      this.strip.style.transition = `transform ${durationMs}ms cubic-bezier(.12,.75,.22,1)`;
+      this.applyScroll(true);
+
+      setTimeout(() => {
+        this.strip.style.transition = "none";
+        onDone();
+      }, durationMs + 30);
+    }, delayMs);
+  }
+}
+
+/* ================= Game state ================= */
+
+const reelsEl = document.getElementById("reels");
+const balanceEl = document.getElementById("balance");
+const betEl = document.getElementById("bet");
+const freeSpinsEl = document.getElementById("freeSpins");
+const freeSpinCountEl = document.getElementById("freeSpinCount");
+const messageEl = document.getElementById("message");
+const spinBtn = document.getElementById("spinBtn");
+
+const reels = Array.from({ length: REEL_COUNT }, () => new Reel(reelsEl));
+
+let balance = START_BALANCE;
+let betIndex = 1;
+let freeSpins = 0;
+let spinning = false;
+
+function bet() { return BET_OPTIONS[betIndex]; }
+
+function refreshUI() {
+  balanceEl.textContent = balance;
+  betEl.textContent = bet();
+  freeSpinCountEl.textContent = freeSpins;
+  freeSpinsEl.classList.toggle("show", freeSpins > 0);
+  const canPlay = !spinning && (balance >= bet() || freeSpins > 0);
+  spinBtn.disabled = !canPlay;
+  spinBtn.textContent = spinning ? "SPINNING..." : "SPIN";
+}
+
+function setMessage(text, color = "#fff") {
+  messageEl.textContent = text;
+  messageEl.style.color = color;
+  // little pop
+  messageEl.style.transform = "scale(1.15)";
+  setTimeout(() => messageEl.style.transform = "scale(1)", 140);
+}
+
+function punch(el) {
+  el.style.transition = "transform .22s";
+  el.style.transform = "scale(1.12)";
+  setTimeout(() => { el.style.transform = "scale(1)"; }, 220);
+}
+
+/* ---- win evaluation (same rules as the Unity version) ---- */
+
+function evaluate(symbols, usedFreeSpin) {
+  const allBonus = symbols.every(s => s === "bonus");
+  if (allBonus) {
+    freeSpins += FREE_SPINS_AWARDED;
+    return { payout: 0, bonus: true, usedFreeSpin };
+  }
+
+  // triple wild = jackpot
+  if (symbols.every(s => s === "wild")) {
+    return { payout: bet() * SYMBOLS.wild.payout * (usedFreeSpin ? FREE_SPIN_MULT : 1), bonus: false, usedFreeSpin };
+  }
+
+  // collect non-wild symbols — they must all match
+  let winner = null, lose = false;
+  for (const s of symbols) {
+    if (s === "wild") continue;
+    if (winner === null) winner = s;
+    else if (winner !== s) { lose = true; break; }
+  }
+  if (lose || winner === null) return { payout: 0, bonus: false, usedFreeSpin };
+
+  const mult = SYMBOLS[winner].payout;
+  const payout = mult > 0 ? bet() * mult * (usedFreeSpin ? FREE_SPIN_MULT : 1) : 0;
+  return { payout, bonus: false, usedFreeSpin };
+}
+
+/* ---- spin flow ---- */
+
+function doSpin() {
+  if (spinning) return;
+
+  const usedFreeSpin = freeSpins > 0;
+  if (!usedFreeSpin) {
+    if (balance < bet()) { setMessage("NOT ENOUGH CREDITS — PRESS RESET", "#ff5252"); sfx.lose(); return; }
+    balance -= bet();
+  } else {
+    freeSpins--;
+  }
+
+  const symbols = [pickSymbol(), pickSymbol(), pickSymbol()];
+  const outcome = evaluate(symbols, usedFreeSpin);
+
+  spinning = true;
+  refreshUI();
+  sfx.click();
+  setMessage("GOOD LUCK!");
+
+  let stopped = 0;
+  reels.forEach((reel, i) => {
+    reel.spin(symbols[i], i * 180, 1400 + i * 150, () => {
+      stopped++;
+      sfx.tick();
+      punch(reelsEl.children[i]);
+      if (stopped === REEL_COUNT) {
+        balance += outcome.payout;
+        spinning = false;
+        refreshUI();
+
+        if (outcome.bonus) {
+          setMessage("BONUS! 10 FREE SPINS!", "#ffb300");
+          sfx.bonus();
+        } else if (outcome.payout > 0) {
+          setMessage(`YOU WIN +${outcome.payout}`, "#2ecc71");
+          sfx.win();
+        } else {
+          setMessage("NO WIN - TRY AGAIN", "#b0b0c8");
+          sfx.lose();
+        }
+        punch(messageEl);
+      }
+    });
+  });
+}
+
+/* ---- controls ---- */
+
+spinBtn.addEventListener("click", doSpin);
+document.getElementById("betDown").addEventListener("click", () => {
+  betIndex = Math.max(0, betIndex - 1); sfx.click(); refreshUI();
+});
+document.getElementById("betUp").addEventListener("click", () => {
+  betIndex = Math.min(BET_OPTIONS.length - 1, betIndex + 1); sfx.click(); refreshUI();
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  balance = START_BALANCE; sfx.click(); refreshUI();
+  setMessage("CREDITS RESET!");
+});
+
+refreshUI();
+</script>
+</body>
+</html>

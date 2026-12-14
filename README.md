@@ -33,6 +33,11 @@ ProjectSettings/             ← Unity project settings
 
 ## How to Run
 
+### Instant browser version (no install)
+
+`web/index.html` is a single-file HTML/CSS/JS port of the game — double-click
+it or open it in any browser. No server or install needed.
+
 ### In the Unity Editor
 
 1. Install **Unity Hub** → install **Unity 2022.3 LTS** (or newer).
