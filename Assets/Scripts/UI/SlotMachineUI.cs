@@ -19,8 +19,8 @@ namespace SlotMachine.UI
         // ---- Layout constants (reference resolution 1920x1080). ----
         private const float ReferenceWidth = 1920f;
         private const float ReferenceHeight = 1080f;
-        private const float ReelCellSize = 150f;
-        private const float ReelSpacing = 24f;
+        private const float ReelCellSize = 140f;
+        private const float ReelSpacing = 22f;
 
         // ---- Palette matching the web version ----
         private static readonly Color BackgroundColor = new Color(0.043f, 0.043f, 0.094f);   // #0b0b18
@@ -96,7 +96,7 @@ namespace SlotMachine.UI
             titleRect.anchorMin = new Vector2(0.5f, 1f);
             titleRect.anchorMax = new Vector2(0.5f, 1f);
             titleRect.pivot = new Vector2(0.5f, 1f);
-            titleRect.anchoredPosition = new Vector2(0f, -30f);
+            titleRect.anchoredPosition = new Vector2(0f, -55f);
             titleRect.sizeDelta = new Vector2(ReferenceWidth * 0.9f, 90f);
             // Soft glow under the gold title, like the web version's text-shadow.
             var titleShadow = title.gameObject.AddComponent<Shadow>();
@@ -106,12 +106,14 @@ namespace SlotMachine.UI
             // --- Stat cards: credits / bet / free spins ---
             BuildStatCards(canvasGo.transform);
 
-            // --- Reel machine panel. ---
+            // --- Reel row (no backing panel — each reel has its own frame,
+            //     exactly like the web version). ---
             float reelRowWidth = GameManager.ReelCount * ReelCellSize + (GameManager.ReelCount - 1) * ReelSpacing;
-            var machinePanel = CreatePanel(canvasGo.transform, "MachinePanel", new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(reelRowWidth + 220f, ReelCellSize + 130f));
-            var reelRow = CreateRect(machinePanel.transform, "ReelRow", new Vector2(reelRowWidth, ReelCellSize));
-            Center(reelRow);
-            reelRow.anchoredPosition = new Vector2(0f, 10f);
+            var reelRow = CreateRect(canvasGo.transform, "ReelRow", new Vector2(reelRowWidth, ReelCellSize + 30f));
+            reelRow.anchorMin = new Vector2(0.5f, 1f);
+            reelRow.anchorMax = new Vector2(0.5f, 1f);
+            reelRow.pivot = new Vector2(0.5f, 1f);
+            reelRow.anchoredPosition = new Vector2(0f, -335f);
 
             // --- Result message (sits in the gap below the machine). ---
             _messageLabel = CreateText(canvasGo.transform, "Message", "PLACE YOUR BET AND SPIN!", 34, FontStyle.Bold, Color.white);
@@ -119,11 +121,11 @@ namespace SlotMachine.UI
             messageRect.anchorMin = new Vector2(0.5f, 0.5f);
             messageRect.anchorMax = new Vector2(0.5f, 0.5f);
             messageRect.pivot = new Vector2(0.5f, 0.5f);
-            messageRect.anchoredPosition = new Vector2(0f, -95f);
+            messageRect.anchoredPosition = new Vector2(0f, -35f);
             messageRect.sizeDelta = new Vector2(ReferenceWidth * 0.9f, 44f);
 
             // --- Controls row: reset, bet down, spin, bet up. ---
-            float controlY = -320f;
+            float controlY = -165f;
             CreateButton(canvasGo.transform, "ResetButton", "RESET", new Vector2(-700f, controlY), new Vector2(200f, 104f), () => _gameManager.ResetBalance(), ResetGray);
             CreateBetButton(canvasGo.transform, "BetDown", "BET −", new Vector2(-380f, controlY), () => _gameManager.CycleBet(-1));
             // Dark "3D" slab behind the SPIN button, like the web box-shadow.
@@ -153,8 +155,8 @@ namespace SlotMachine.UI
         /// </summary>
         private void BuildStatCards(Transform parent)
         {
-            const float cardWidth = 340f;
-            const float gap = 26f;
+            const float cardWidth = 300f;
+            const float gap = 24f;
             float startX = -cardWidth - gap * 0.5f;
 
             _balanceLabel = StatValue(CreateStatCard(parent, "CreditsCard", "CREDITS", startX));
@@ -175,26 +177,26 @@ namespace SlotMachine.UI
         /// </summary>
         private GameObject CreateStatCard(Transform parent, string name, string caption, float x)
         {
-            var card = CreatePanel(parent, name, new Vector2(0.5f, 1f), new Vector2(x, -185f), new Vector2(340f, 92f));
+            var card = CreatePanel(parent, name, new Vector2(0.5f, 1f), new Vector2(x, -225f), new Vector2(300f, 80f));
             card.GetComponent<Image>().color = CardColor;
 
             // Caption (small, dim).
-            var captionText = CreateText(card, "Caption", caption, 18, FontStyle.Bold, CaptionGray);
+            var captionText = CreateText(card, "Caption", caption, 16, FontStyle.Bold, CaptionGray);
             var captionRect = captionText.rectTransform;
             captionRect.anchorMin = new Vector2(0.5f, 1f);
             captionRect.anchorMax = new Vector2(0.5f, 1f);
             captionRect.pivot = new Vector2(0.5f, 1f);
-            captionRect.anchoredPosition = new Vector2(0f, -8f);
-            captionRect.sizeDelta = new Vector2(320f, 26f);
+            captionRect.anchoredPosition = new Vector2(0f, -6f);
+            captionRect.sizeDelta = new Vector2(280f, 22f);
 
             // Value (large, white) — named "Value" so StatValue() can find it.
-            var valueText = CreateText(card, "Value", "0", 36, FontStyle.Bold, Color.white);
+            var valueText = CreateText(card, "Value", "0", 30, FontStyle.Bold, Color.white);
             var valueRect = valueText.rectTransform;
             valueRect.anchorMin = new Vector2(0.5f, 0f);
             valueRect.anchorMax = new Vector2(0.5f, 0f);
             valueRect.pivot = new Vector2(0.5f, 0f);
-            valueRect.anchoredPosition = new Vector2(0f, 8f);
-            valueRect.sizeDelta = new Vector2(320f, 48f);
+            valueRect.anchoredPosition = new Vector2(0f, 6f);
+            valueRect.sizeDelta = new Vector2(280f, 40f);
 
             return card.gameObject;
         }
@@ -202,7 +204,7 @@ namespace SlotMachine.UI
         /// <summary>Bottom strip listing every payout, mirroring the web pay-table.</summary>
         private void BuildPaytable(Transform parent)
         {
-            var panel = CreatePanel(parent, "Paytable", new Vector2(0.5f, 0.5f), new Vector2(0f, -465f), new Vector2(1500f, 104f));
+            var panel = CreatePanel(parent, "Paytable", new Vector2(0.5f, 0.5f), new Vector2(0f, -345f), new Vector2(1500f, 104f));
             panel.GetComponent<Image>().color = CardColor;
 
             var text = CreateText(panel, "PaytableText",
