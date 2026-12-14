@@ -6,6 +6,7 @@
 [Bb]uilds/
 # ...except the committed WebGL build output
 !/Build/
+!/Build/WebGL/Build/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 MemoryCaptures/
@@ -34,3 +35,7 @@ MemoryCaptures/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local build logs
+build.log
+*.log
