@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Collections.Generic;
+using SlotMachine.Audio;
 using SlotMachine.Core;
 using SlotMachine.Reels;
 using UnityEngine;
@@ -27,6 +29,7 @@ namespace SlotMachine.UI
         private GameManager _gameManager;
         private readonly List<Reel> _reels = new List<Reel>();
         private Font _font;
+        private SoundManager _sfx;
 
         private Text _balanceLabel;
         private Text _betLabel;
@@ -47,6 +50,11 @@ namespace SlotMachine.UI
         public void Setup(GameManager gameManager)
         {
             _gameManager = gameManager;
+
+            // Sound effects are synthesized at runtime — no audio assets needed.
+            var sfxGo = new GameObject("SoundManager");
+            _sfx = sfxGo.AddComponent<SoundManager>();
+
             BuildCanvas();
             SubscribeToGameEvents();
             UpdateSpinButton();
@@ -113,8 +121,35 @@ namespace SlotMachine.UI
             _spinButtonLabel = _spinButton.GetComponentInChildren<Text>();
             CreateBetButton(canvasGo.transform, "BetUp", "BET +", new Vector2(380f, controlY), () => _gameManager.CycleBet(1));
 
+            BuildPaytable(canvasGo.transform);
             BuildReels(reelRow);
             RefreshFundsLabels();
+        }
+
+        /// <summary>
+        /// Side panel listing every payout so players know the pay-table
+        /// before spinning.
+        /// </summary>
+        private void BuildPaytable(Transform parent)
+        {
+            var panel = CreatePanel(parent, "Paytable", new Vector2(0.5f, 0.5f), new Vector2(800f, 0f), new Vector2(300f, 560f));
+
+            var text = CreateText(panel, "PaytableText",
+                "— PAYTABLE —\n\n" +
+                "7    ×3  =  100×\n" +
+                "BAR  ×3  =   50×\n" +
+                "◆    ×3  =   25×\n" +
+                "●    ×3  =   10×\n" +
+                "★    ×3  =  500× JACKPOT\n\n" +
+                "B    ×3  =  10 FREE SPINS\n\n" +
+                "★ WILD substitutes\n" +
+                "FREE SPINS pay ×2",
+                32, FontStyle.Bold, new Color(0.9f, 0.9f, 0.95f));
+            var rect = text.rectTransform;
+            Stretch(rect);
+            rect.offsetMin = new Vector2(20f, 20f);
+            rect.offsetMax = new Vector2(-20f, -20f);
+            text.alignment = TextAnchor.MiddleCenter;
         }
 
         /// <summary>Creates the three reels inside the reel row.</summary>
@@ -158,9 +193,11 @@ namespace SlotMachine.UI
             if (!_gameManager.TryStartSpin(out SpinOutcome outcome))
             {
                 SetMessage("NOT ENOUGH CREDITS — PRESS RESET", Color.red);
+                _sfx.PlayLose();
                 return;
             }
 
+            _sfx.PlayClick();
             UpdateSpinButton();
             SetMessage("GOOD LUCK!", Color.white);
 
@@ -175,13 +212,58 @@ namespace SlotMachine.UI
                     onComplete: () =>
                     {
                         stoppedCount++;
+                        _sfx.PlayTick();
+                        StartCoroutine(Punch((RectTransform)_reels[reelIndex].transform, 0.16f));
                         if (stoppedCount == _reels.Count)
                         {
                             _gameManager.CompleteSpin();
                             SetMessage(outcome.ToString(), GetMessageColor(outcome));
+                            PlayOutcomeSound(outcome);
+                            if (outcome.Payout > 0 || outcome.TriggeredBonus)
+                            {
+                                StartCoroutine(Punch(_messageLabel.rectTransform, 0.28f));
+                            }
                         }
                     });
             }
+        }
+
+        /// <summary>Plays the fanfare matching the settled outcome.</summary>
+        private void PlayOutcomeSound(SpinOutcome outcome)
+        {
+            if (outcome.TriggeredBonus)
+            {
+                _sfx.PlayBonus();
+            }
+            else if (outcome.Payout > 0)
+            {
+                _sfx.PlayWin();
+            }
+            else
+            {
+                _sfx.PlayLose();
+            }
+        }
+
+        /// <summary>
+        /// Quick scale "punch" (pop) on a UI element — used when a reel lands
+        /// and when a winning message appears.
+        /// </summary>
+        private IEnumerator Punch(RectTransform rect, float strength)
+        {
+            Vector3 original = rect.localScale;
+            float elapsed = 0f;
+            const float duration = 0.22f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                // Sine hump: grows then returns to normal.
+                float scale = 1f + strength * Mathf.Sin(t * Mathf.PI);
+                rect.localScale = original * scale;
+                yield return null;
+            }
+            rect.localScale = original;
         }
 
         private void SubscribeToGameEvents()

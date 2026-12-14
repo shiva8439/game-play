@@ -108,6 +108,16 @@ namespace SlotMachine.Reels
                 label.resizeTextMaxSize = Mathf.RoundToInt(cellSize * 0.45f);
                 label.fontSize = label.resizeTextMaxSize;
 
+                // Drop shadow makes the glyph pop against the coloured tile.
+                var shadow = labelGo.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
+                shadow.effectDistance = new Vector2(2f, -2f);
+
+                // Dark outline gives each tile a clean casino-card edge.
+                var outline = tileGo.AddComponent<Outline>();
+                outline.effectColor = new Color(0f, 0f, 0f, 0.45f);
+                outline.effectDistance = new Vector2(2f, -2f);
+
                 _tileBackgrounds.Add(tileGo.GetComponent<Image>());
                 _tileLabels.Add(label);
             }
