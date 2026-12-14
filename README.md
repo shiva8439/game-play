@@ -45,11 +45,13 @@ A WebGL build lives in `Build/WebGL/` so the game can be played directly in a
 browser. See `Build/WebGL/README.txt` for generation instructions — it requires
 the Unity Editor with the **WebGL Build Support** module.
 
-To play a generated build locally:
+To play a generated build locally (the build is uncompressed, so any static
+server works — `serve.py` is included for convenience):
 
 ```bash
+python serve.py        # serves Build/WebGL at http://localhost:8000
+# or any static server, e.g.:
 npx serve Build/WebGL
-# then open the printed localhost URL
 ```
 
 ## Bonus Features

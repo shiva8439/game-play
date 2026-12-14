@@ -24,6 +24,11 @@ namespace SlotMachine.EditorTools
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string outputPath = Path.Combine(projectRoot, "Build", "WebGL");
 
+            // Disable compression so the build runs on any static host
+            // (GitHub Pages, python http.server, etc.) without needing
+            // Content-Encoding headers for .gz files.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
