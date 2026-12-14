@@ -98,6 +98,10 @@ namespace SlotMachine.UI
             titleRect.pivot = new Vector2(0.5f, 1f);
             titleRect.anchoredPosition = new Vector2(0f, -30f);
             titleRect.sizeDelta = new Vector2(ReferenceWidth * 0.9f, 90f);
+            // Soft glow under the gold title, like the web version's text-shadow.
+            var titleShadow = title.gameObject.AddComponent<Shadow>();
+            titleShadow.effectColor = new Color(1f, 0.84f, 0.29f, 0.35f);
+            titleShadow.effectDistance = new Vector2(0f, -3f);
 
             // --- Stat cards: credits / bet / free spins ---
             BuildStatCards(canvasGo.transform);
@@ -110,7 +114,7 @@ namespace SlotMachine.UI
             reelRow.anchoredPosition = new Vector2(0f, 10f);
 
             // --- Result message (sits in the gap below the machine). ---
-            _messageLabel = CreateText(canvasGo.transform, "Message", "PLACE YOUR BET AND SPIN!", 42, FontStyle.Bold, Color.white);
+            _messageLabel = CreateText(canvasGo.transform, "Message", "PLACE YOUR BET AND SPIN!", 34, FontStyle.Bold, Color.white);
             var messageRect = _messageLabel.rectTransform;
             messageRect.anchorMin = new Vector2(0.5f, 0.5f);
             messageRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -122,6 +126,15 @@ namespace SlotMachine.UI
             float controlY = -320f;
             CreateButton(canvasGo.transform, "ResetButton", "RESET", new Vector2(-700f, controlY), new Vector2(200f, 104f), () => _gameManager.ResetBalance(), ResetGray);
             CreateBetButton(canvasGo.transform, "BetDown", "BET −", new Vector2(-380f, controlY), () => _gameManager.CycleBet(-1));
+            // Dark "3D" slab behind the SPIN button, like the web box-shadow.
+            var spinShadow = CreateImage(canvasGo.transform, "SpinShadow", new Color(0.08f, 0.32f, 0.18f));
+            var spinShadowRect = spinShadow.rectTransform;
+            spinShadowRect.anchorMin = new Vector2(0.5f, 0.5f);
+            spinShadowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            spinShadowRect.pivot = new Vector2(0.5f, 0.5f);
+            spinShadowRect.anchoredPosition = new Vector2(0f, controlY - 10f);
+            spinShadowRect.sizeDelta = new Vector2(396f, 124f);
+
             _spinButton = CreateButton(canvasGo.transform, "SpinButton", "SPIN", new Vector2(0f, controlY), new Vector2(380f, 116f), OnSpinClicked, SpinGreen);
             _spinButtonLabel = _spinButton.GetComponentInChildren<Text>();
             _spinButtonLabel.fontSize = 30;
@@ -193,8 +206,8 @@ namespace SlotMachine.UI
             panel.GetComponent<Image>().color = CardColor;
 
             var text = CreateText(panel, "PaytableText",
-                "7 ×3 = 100×      BAR ×3 = 50×      ◆ ×3 = 25×      ● ×3 = 10×      " +
-                "★ ×3 = 500× JACKPOT      B ×3 = 10 FREE SPINS (pay ×2)      ★ WILD substitutes",
+                "7 ×3 = 100×     BAR ×3 = 50×     ◆ ×3 = 25×     ● ×3 = 10×     ★ ×3 = 500× JACKPOT\n" +
+                "B ×3 = 10 FREE SPINS (pay ×2)      ★ WILD substitutes any symbol",
                 26, FontStyle.Bold, PaytableText);
             var rect = text.rectTransform;
             Stretch(rect);
