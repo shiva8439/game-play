@@ -143,7 +143,7 @@ namespace SlotMachine.UI
             Text title = CreateText(
                 canvasGo.transform,
                 "Title",
-                "★ SLOT MACHINE ★",
+                "SLOT MACHINE",
                 64,
                 FontStyle.Bold,
                 TitleGold
@@ -165,6 +165,13 @@ namespace SlotMachine.UI
             );
 
             shadow.effectDistance = new Vector2(0, -3);
+
+            // Decorative stars flanking the title (drawn sprites, since the
+            // ★ glyph is missing from the built-in font).
+            Sprite starSprite = Reel.CreateStarSprite();
+
+            CreateTitleStar(canvasGo.transform, starSprite, -330f);
+            CreateTitleStar(canvasGo.transform, starSprite, 330f);
 
             BuildStatCards(canvasGo.transform);
 
@@ -380,9 +387,9 @@ namespace SlotMachine.UI
             Text text = CreateText(
                 panel,
                 "PaytableText",
-                "7 ×3 = 100×     BAR ×3 = 50×     ◆ ×3 = 25×\n" +
-                "● ×3 = 10×     ★ ×3 = 500× JACKPOT\n" +
-                "B ×3 = 10 FREE SPINS (pay ×2)     ★ WILD substitutes any symbol",
+                "7 ×3 = 100×     BAR ×3 = 50×     DIA ×3 = 25×\n" +
+                "ORB ×3 = 10×     WILD ×3 = 500× JACKPOT\n" +
+                "B ×3 = 10 FREE SPINS (pay ×2)     WILD substitutes any symbol",
                 21,
                 FontStyle.Bold,
                 PaytableText
@@ -495,6 +502,21 @@ namespace SlotMachine.UI
 
             line.raycastTarget = false;
             glow.raycastTarget = false;
+        }
+
+        private void CreateTitleStar(Transform parent, Sprite sprite, float x)
+        {
+            Image star = CreateImage(parent, "TitleStar", TitleGold);
+            star.sprite = sprite;
+            star.type = Image.Type.Simple;
+
+            RectTransform rect = star.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, -100f);
+            rect.sizeDelta = new Vector2(56f, 56f);
+            star.raycastTarget = false;
         }
 
         private void OnSpinClicked()

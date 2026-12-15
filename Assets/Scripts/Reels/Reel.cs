@@ -34,7 +34,12 @@ namespace SlotMachine.Reels
         private RectTransform _strip;
         private readonly List<Image> _tileBackgrounds = new List<Image>();
         private readonly List<Text> _tileLabels = new List<Text>();
+        private readonly List<GameObject> _tileShapeGos = new List<GameObject>();
+        private readonly List<RectTransform> _tileShapeRects = new List<RectTransform>();
+        private readonly List<Image> _tileShapeImages = new List<Image>();
         private readonly List<SymbolType> _symbols = new List<SymbolType>();
+        private Sprite _circleSprite;
+        private Sprite _starSprite;
 
         private GameRng _rng;
         private Font _font;
@@ -58,6 +63,11 @@ namespace SlotMachine.Reels
             _font = font;
             this.cellSize = cellSize;
             this.symbolCount = symbolCount;
+
+            // Procedural sprites for symbols whose unicode glyphs are missing
+            // from the built-in font (they rendered as blank tiles).
+            _circleSprite = CreateCircleSprite();
+            _starSprite = CreateStarSprite();
 
             // --- Viewport: the fixed "window" — three symbol rows tall.
             //     RectMask2D hard-clips the strip so symbols can never
@@ -123,6 +133,23 @@ namespace SlotMachine.Reels
 
                 _tileBackgrounds.Add(tileGo.GetComponent<Image>());
                 _tileLabels.Add(label);
+
+                // Shape layer: used for Diamond/Orb/Wild, which are drawn as
+                // sprites instead of text so they always render.
+                var shapeGo = new GameObject("Shape", typeof(RectTransform), typeof(Image));
+                shapeGo.transform.SetParent(tileGo.transform, false);
+                var shapeRect = (RectTransform)shapeGo.transform;
+                shapeRect.anchorMin = Vector2.zero;
+                shapeRect.anchorMax = Vector2.one;
+                float pad = cellSize * 0.22f;
+                shapeRect.offsetMin = new Vector2(pad, pad);
+                shapeRect.offsetMax = new Vector2(-pad, -pad);
+                var shapeImage = shapeGo.GetComponent<Image>();
+                shapeImage.raycastTarget = false;
+                shapeGo.SetActive(false);
+                _tileShapeGos.Add(shapeGo);
+                _tileShapeRects.Add(shapeRect);
+                _tileShapeImages.Add(shapeImage);
             }
 
             // Fill the strip with random symbols and centre on a middle tile so
@@ -228,6 +255,38 @@ namespace SlotMachine.Reels
                 SymbolType symbol = _symbols[i];
                 _tileBackgrounds[i].color = SymbolConfig.GetColor(symbol);
                 _tileLabels[i].text = SymbolConfig.GetGlyph(symbol);
+
+                bool isShape = symbol == SymbolType.Diamond
+                            || symbol == SymbolType.Orb
+                            || symbol == SymbolType.Wild;
+
+                _tileLabels[i].gameObject.SetActive(!isShape);
+                _tileShapeGos[i].SetActive(isShape);
+
+                if (!isShape)
+                {
+                    continue;
+                }
+
+                RectTransform rect = _tileShapeRects[i];
+                Image image = _tileShapeImages[i];
+                rect.localRotation = Quaternion.identity;
+                image.color = Color.white;
+
+                switch (symbol)
+                {
+                    case SymbolType.Diamond:
+                        image.sprite = null; // Solid square rotated 45° = ◆
+                        rect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                        break;
+                    case SymbolType.Orb:
+                        image.sprite = _circleSprite; // ●
+                        break;
+                    case SymbolType.Wild:
+                        image.sprite = _starSprite;   // ★
+                        image.color = new Color(1f, 0.9f, 0.4f);
+                        break;
+                }
             }
         }
 
@@ -237,6 +296,76 @@ namespace SlotMachine.Reels
             var pos = _strip.anchoredPosition;
             pos.y = _scroll;
             _strip.anchoredPosition = pos;
+        }
+
+        /// <summary>Generates a white filled-circle sprite (64×64).</summary>
+        internal static Sprite CreateCircleSprite(int size = 64)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float center = size * 0.5f;
+            float radius = size * 0.46f;
+            float radiusSq = radius * radius;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - center;
+                    float dy = y + 0.5f - center;
+                    bool inside = dx * dx + dy * dy <= radiusSq;
+                    tex.SetPixel(x, y, inside ? Color.white : new Color(1f, 1f, 1f, 0f));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
+        /// <summary>Generates a white 5-point star sprite (64×64).</summary>
+        internal static Sprite CreateStarSprite(int size = 64)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var verts = new Vector2[10];
+            float cx = size * 0.5f;
+            float cy = size * 0.5f;
+            float outer = size * 0.48f;
+            float inner = size * 0.20f;
+
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = -Mathf.PI / 2f + i * Mathf.PI / 5f;
+                float r = (i % 2 == 0) ? outer : inner;
+                verts[i] = new Vector2(cx + Mathf.Cos(angle) * r, cy + Mathf.Sin(angle) * r);
+            }
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool inside = PointInPolygon(new Vector2(x + 0.5f, y + 0.5f), verts);
+                    tex.SetPixel(x, y, inside ? Color.white : new Color(1f, 1f, 1f, 0f));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
+        /// <summary>Ray-casting point-in-polygon test.</summary>
+        private static bool PointInPolygon(Vector2 point, Vector2[] polygon)
+        {
+            bool inside = false;
+            int j = polygon.Length - 1;
+            for (int i = 0; i < polygon.Length; i++)
+            {
+                Vector2 a = polygon[i];
+                Vector2 b = polygon[j];
+                if ((a.y > point.y) != (b.y > point.y) &&
+                    point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x)
+                {
+                    inside = !inside;
+                }
+                j = i;
+            }
+            return inside;
         }
     }
 }
