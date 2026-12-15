@@ -39,7 +39,8 @@ namespace SlotMachine.Reels
         private GameRng _rng;
         private Font _font;
         private int _centeredIndex;
-        private float _scroll; // Current strip offset in pixels (== centeredIndex * cellSize).
+        private float _scroll; // Strip offset: scroll == (_centeredIndex - 1) * cellSize,
+                              // which places the centred tile in the viewport's middle row.
         private Coroutine _spinRoutine;
 
         /// <summary>True while a spin animation is playing.</summary>
@@ -58,11 +59,13 @@ namespace SlotMachine.Reels
             this.cellSize = cellSize;
             this.symbolCount = symbolCount;
 
-            // --- Viewport: the fixed "window" the player sees through. ---
-            var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image));
+            // --- Viewport: the fixed "window" — three symbol rows tall.
+            //     RectMask2D hard-clips the strip so symbols can never
+            //     overflow outside the reel boundaries. ---
+            var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewportGo.transform.SetParent(transform, false);
             _viewport = (RectTransform)viewportGo.transform;
-            _viewport.sizeDelta = new Vector2(cellSize, cellSize);
+            _viewport.sizeDelta = new Vector2(cellSize, cellSize * 3);
             var viewportImage = viewportGo.GetComponent<Image>();
             viewportImage.color = new Color(0.05f, 0.05f, 0.10f);
 
@@ -126,7 +129,7 @@ namespace SlotMachine.Reels
             // there are symbols above and below the viewport at start.
             _symbols.AddRange(_rng.PickSymbols(symbolCount));
             _centeredIndex = symbolCount / 3;
-            _scroll = _centeredIndex * cellSize;
+            _scroll = (_centeredIndex - 1) * cellSize;
             RefreshTiles();
             ApplyScroll();
         }
@@ -155,7 +158,9 @@ namespace SlotMachine.Reels
             }
 
             // Make sure enough tiles remain below for the whole travel distance.
-            if (_centeredIndex + maxTravelTiles > symbolCount - 1)
+            // The viewport shows tiles centredIndex-1 .. centredIndex+1, so the
+            // landing index must stay at least 2 tiles inside the strip.
+            if (_centeredIndex + maxTravelTiles > symbolCount - 2)
             {
                 Rewind();
             }
@@ -167,7 +172,7 @@ namespace SlotMachine.Reels
             _symbols[landingIndex] = target;
 
             float fromScroll = _scroll;
-            float toScroll = landingIndex * cellSize;
+            float toScroll = (landingIndex - 1) * cellSize;
             float elapsed = 0f;
 
             // Ease-out cubic: fast start, smooth deceleration into the stop —
@@ -198,9 +203,9 @@ namespace SlotMachine.Reels
         /// </summary>
         private void Rewind()
         {
-            // Rewind target must satisfy: targetIndex + maxTravelTiles <= symbolCount - 1,
-            // otherwise the next spin could land past the end of the strip.
-            const int targetIndex = 4;
+            // Rewind target must satisfy: targetIndex + maxTravelTiles <= symbolCount - 2,
+            // otherwise the next spin could land past the safe margin of the strip.
+            const int targetIndex = 3;
             int shift = _centeredIndex - targetIndex;
             if (shift <= 0)
             {

@@ -12,7 +12,7 @@ namespace SlotMachine.UI
     {
         private const float ReferenceWidth = 1920f;
         private const float ReferenceHeight = 1080f;
-        private const float ReelCellSize = 140f;
+        private const float ReelCellSize = 115f;
         private const float ReelSpacing = 22f;
 
         private static readonly Color BackgroundColor =
@@ -175,14 +175,14 @@ namespace SlotMachine.UI
             RectTransform reelRow = CreateRect(
                 canvasGo.transform,
                 "ReelRow",
-                new Vector2(reelRowWidth, ReelCellSize + 30)
+                new Vector2(reelRowWidth, ReelCellSize * 3 + 30)
             );
 
             reelRow.anchorMin = new Vector2(0.5f, 1f);
             reelRow.anchorMax = new Vector2(0.5f, 1f);
             reelRow.pivot = new Vector2(0.5f, 1f);
 
-            reelRow.anchoredPosition = new Vector2(0, -335);
+            reelRow.anchoredPosition = new Vector2(0, -295);
 
             _messageLabel = CreateText(
                 canvasGo.transform,
@@ -198,7 +198,7 @@ namespace SlotMachine.UI
             messageRect.anchorMin = new Vector2(0.5f, 0.5f);
             messageRect.anchorMax = new Vector2(0.5f, 0.5f);
 
-            messageRect.anchoredPosition = new Vector2(0, -35);
+            messageRect.anchoredPosition = new Vector2(0, -175);
 
             messageRect.sizeDelta = new Vector2(1600, 60);
 
@@ -207,6 +207,8 @@ namespace SlotMachine.UI
             BuildPaytable(canvasGo.transform);
 
             BuildReels(reelRow);
+
+            BuildPayline(reelRow);
 
             RefreshFundsLabels();
         }
@@ -305,7 +307,7 @@ namespace SlotMachine.UI
 
         private void BuildControls(Transform parent)
         {
-            float y = -165f;
+            float y = -270f;
 
             CreateButton(
                 parent,
@@ -369,7 +371,7 @@ namespace SlotMachine.UI
                 parent,
                 "Paytable",
                 new Vector2(0.5f, 0.5f),
-                new Vector2(0, -345),
+                new Vector2(0, -410),
                 new Vector2(1500, 104)
             );
 
@@ -419,7 +421,7 @@ namespace SlotMachine.UI
                 reelRect.pivot = new Vector2(0.5f, 0.5f);
 
                 reelRect.sizeDelta =
-                    new Vector2(ReelCellSize, ReelCellSize);
+                    new Vector2(ReelCellSize, ReelCellSize * 3);
 
                 reelRect.anchoredPosition = new Vector2(
                     startX + i * (ReelCellSize + ReelSpacing),
@@ -438,7 +440,12 @@ namespace SlotMachine.UI
                 frameRect.anchorMax = new Vector2(0.5f, 0.5f);
 
                 frameRect.sizeDelta =
-                    new Vector2(ReelCellSize + 16, ReelCellSize + 16);
+                    new Vector2(ReelCellSize + 16, ReelCellSize * 3 + 16);
+
+                // Thin gold rim around each reel frame.
+                var frameOutline = frame.gameObject.AddComponent<Outline>();
+                frameOutline.effectColor = new Color(1f, 0.84f, 0.29f, 0.4f);
+                frameOutline.effectDistance = new Vector2(2f, -2f);
 
                 frame.transform.SetAsFirstSibling();
 
@@ -448,6 +455,46 @@ namespace SlotMachine.UI
 
                 _reels.Add(reel);
             }
+        }
+
+        private void BuildPayline(RectTransform reelRow)
+        {
+            // Soft gold glow band behind the sharp centre line.
+            Image glow = CreateImage(
+                reelRow,
+                "PaylineGlow",
+                new Color(1f, 0.84f, 0.29f, 0.18f)
+            );
+
+            RectTransform glowRect = glow.rectTransform;
+            glowRect.anchorMin = new Vector2(0.5f, 0.5f);
+            glowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            glowRect.pivot = new Vector2(0.5f, 0.5f);
+            glowRect.anchoredPosition = Vector2.zero;
+            glowRect.sizeDelta = new Vector2(
+                reelRow.sizeDelta.x + 60f,
+                18f
+            );
+
+            // Sharp gold line marking the winning row.
+            Image line = CreateImage(
+                reelRow,
+                "Payline",
+                new Color(1f, 0.84f, 0.29f, 0.9f)
+            );
+
+            RectTransform lineRect = line.rectTransform;
+            lineRect.anchorMin = new Vector2(0.5f, 0.5f);
+            lineRect.anchorMax = new Vector2(0.5f, 0.5f);
+            lineRect.pivot = new Vector2(0.5f, 0.5f);
+            lineRect.anchoredPosition = Vector2.zero;
+            lineRect.sizeDelta = new Vector2(
+                reelRow.sizeDelta.x + 60f,
+                4f
+            );
+
+            line.raycastTarget = false;
+            glow.raycastTarget = false;
         }
 
         private void OnSpinClicked()
