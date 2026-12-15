@@ -216,6 +216,12 @@ namespace SlotMachine.Reels
 
             _scroll = toScroll;
             _centeredIndex = landingIndex;
+
+            // The forced outcome symbol was written into _symbols before the
+            // animation; push it (and its neighbours) into the tile visuals
+            // now that the reel has landed, so the displayed centre symbol
+            // always matches the symbol the game logic scored.
+            RefreshTiles();
             ApplyScroll();
 
             _spinRoutine = null;

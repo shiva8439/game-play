@@ -138,20 +138,21 @@ namespace SlotMachine.Core
                 FreeSpinsChanged?.Invoke(FreeSpinsRemaining);
             }
 
-            int payout = triggeredBonus ? 0 : EvaluatePayout(symbols, usedFreeSpin);
+            int payout = triggeredBonus ? 0 : EvaluatePayout(symbols, Bet, usedFreeSpin);
             return new SpinOutcome(symbols, Bet, payout, usedFreeSpin, triggeredBonus);
         }
 
         /// <summary>
-        /// Computes the credit payout for a set of landed symbols.
-        /// Returns 0 for a losing line.
+        /// Computes the credit payout for a set of landed centre-line symbols.
+        /// Returns 0 for a losing line. Static and public so the rules can be
+        /// verified by editor self-tests without spinning up a GameManager.
         /// </summary>
-        private int EvaluatePayout(SymbolType[] symbols, bool usedFreeSpin)
+        public static int EvaluatePayout(SymbolType[] symbols, int betAmount, bool usedFreeSpin)
         {
             // Triple Wild is the jackpot.
             if (symbols[0] == SymbolType.Wild && symbols[1] == SymbolType.Wild && symbols[2] == SymbolType.Wild)
             {
-                return ApplyMultiplier(Bet, SymbolConfig.GetTriplePayout(SymbolType.Wild), usedFreeSpin);
+                return ApplyMultiplier(betAmount, SymbolConfig.GetTriplePayout(SymbolType.Wild), usedFreeSpin);
             }
 
             // Collect the non-wild symbols. Only WILD substitutes — a BONUS
@@ -182,7 +183,7 @@ namespace SlotMachine.Core
                 return 0;
             }
 
-            return ApplyMultiplier(Bet, SymbolConfig.GetTriplePayout(winningSymbol.Value), usedFreeSpin);
+            return ApplyMultiplier(betAmount, SymbolConfig.GetTriplePayout(winningSymbol.Value), usedFreeSpin);
         }
 
         /// <summary>Applies the free-spin payout multiplier.</summary>
